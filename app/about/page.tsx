@@ -23,7 +23,7 @@ export default function AboutPage({
         <div className="page-inner about-inner">
           <div className="about-copy">
             <PageHeader
-              eyebrow="👨‍💻 Background &amp; Bio"
+              eyebrow="01 // CREW DOSSIER"
               title="About Howard"
               description="Computer Science student at the University of Washington (Class of 2028), Gilman Scholar, and software developer."
               stats={[
@@ -34,9 +34,9 @@ export default function AboutPage({
               ]}
             />
 
-            <div className="about-details">
-              <section className="about-subsection">
-                <h3>Education</h3>
+            <div className="about-details dossier-grid">
+              <section className="about-subsection dossier-panel">
+                <h3><span>01</span> Education</h3>
                 <ul className="timeline">
                   <li>
                     <strong>University of Washington</strong>
@@ -65,8 +65,8 @@ export default function AboutPage({
                   </li>
                 </ul>
               </section>
-              <section className="about-subsection">
-                <h3>Study Abroad</h3>
+              <section className="about-subsection dossier-panel">
+                <h3><span>02</span> Study Abroad</h3>
                 <p>
                   <strong>Chinese University of Hong Kong Exchange</strong>
                   <br />
@@ -83,16 +83,16 @@ export default function AboutPage({
                   Kyoto · June – August 2023
                 </p>
               </section>
-              <section className="about-subsection">
-                <h3>Honors &amp; Awards</h3>
+              <section className="about-subsection dossier-panel">
+                <h3><span>03</span> Honors &amp; Awards</h3>
                 <ul className="honors-list">
                   <li>Gilman Scholar (CUHK Exchange) · 2025</li>
                   <li>Washington State Opportunity Scholarship · 2024</li>
                   <li>Boeing STEM Signing Day Honoree · 2024</li>
                 </ul>
               </section>
-              <section className="about-subsection">
-                <h3>Languages</h3>
+              <section className="about-subsection dossier-panel">
+                <h3><span>04</span> Languages</h3>
                 <p>
                   English (Native or Bilingual) · Japanese (Elementary) ·
                   Chinese (Limited Working)

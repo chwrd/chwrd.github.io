@@ -22,7 +22,7 @@ export default function ContactPage({
         {showHeader && <Header />}
         <div className="page-inner contact-inner">
           <PageHeader
-            eyebrow="📫 Get In Touch"
+            eyebrow="05 // CONTACT"
             title="Let's Connect"
             description="Find me online or reach out directly."
             stats={[

@@ -40,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-mood="night"
       className={`${workSans.variable} ${eczar.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

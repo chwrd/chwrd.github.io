@@ -5,7 +5,7 @@ import ProjectsPage from "./projects/page";
 import ArtPortfolioPage from "./art-portfolio/page";
 import TravelPage from "./travel/page";
 import ContactPage from "./contact/page";
-import { Footer } from "./components/site";
+import { Footer, Header } from "./components/site";
 
 export const metadata: Metadata = {
   title: "Howard Cheng — Software/Web Developer",
@@ -16,7 +16,8 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="single-page">
-      <HomePage showHeader={true} showFooter={false} showBio={false} />
+      <Header />
+      <HomePage showHeader={false} showFooter={false} showBio={false} />
       <AboutPage showHeader={false} showFooter={false} />
       <ProjectsPage showHeader={false} showFooter={false} />
       <ArtPortfolioPage showHeader={false} showFooter={false} />

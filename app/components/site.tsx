@@ -2,7 +2,95 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+type CabinMood = "night" | "rose" | "dawn";
+interface MoodSnapshot {
+  mood: CabinMood;
+  status: string;
+}
+
+const CABIN_MOODS: CabinMood[] = ["night", "rose", "dawn"];
+const SERVER_MOOD_SNAPSHOT: MoodSnapshot = { mood: "night", status: "" };
+
+function createMoodStore() {
+  let snapshot = SERVER_MOOD_SNAPSHOT;
+  const listeners = new Set<() => void>();
+
+  const notify = () => listeners.forEach((listener) => listener());
+  const update = (changes: Partial<MoodSnapshot>) => {
+    snapshot = { ...snapshot, ...changes };
+    notify();
+  };
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot: () => snapshot,
+    getServerSnapshot: () => SERVER_MOOD_SNAPSHOT,
+    setMood: (mood: CabinMood) => update({ mood }),
+    setStatus: (status: string) => update({ status }),
+  };
+}
+
+function CabinMoodSwitcher() {
+  const [store] = useState(createMoodStore);
+  const snapshot = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot
+  );
+
+  useEffect(() => {
+    try {
+      const savedMood = window.localStorage.getItem("starlux-portfolio-mood");
+      const restoredMood = CABIN_MOODS.find((option) => option === savedMood);
+      if (restoredMood) store.setMood(restoredMood);
+    } catch {
+      store.setStatus("Theme preference could not be loaded; Night is active for this visit.");
+    }
+  }, [store]);
+
+  useEffect(() => {
+    document.documentElement.dataset.mood = snapshot.mood;
+  }, [snapshot.mood]);
+
+  const chooseMood = (nextMood: CabinMood) => {
+    store.setMood(nextMood);
+    try {
+      window.localStorage.setItem("starlux-portfolio-mood", nextMood);
+      store.setStatus("");
+    } catch {
+      store.setStatus("Theme updated for this visit, but the preference could not be saved.");
+    }
+  };
+
+  return (
+    <div className="cabin-mood-switcher">
+      <div className="cabin-mood-options" role="group" aria-label="Cabin mood">
+        {CABIN_MOODS.map((option) => (
+          <button
+            type="button"
+            key={option}
+            aria-pressed={snapshot.mood === option}
+            onClick={() => chooseMood(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {snapshot.status && (
+        <span className="cabin-mood-status" role="status" aria-live="polite">
+          {snapshot.status}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,8 +119,13 @@ export function Header() {
         onClick={() => setMenuOpen(false)}
         aria-current={pathname === "/" || pathname === "/home" ? "page" : undefined}
       >
-        Home
+        <span className="brand-monogram" aria-hidden="true">HC</span>
+        <span className="brand-copy">
+          <strong>HOWARD CHENG</strong>
+          <small>PERSONAL PORTFOLIO</small>
+        </span>
       </Link>
+      <CabinMoodSwitcher />
       <button
         className="menu-button"
         type="button"
@@ -65,7 +158,7 @@ export function Header() {
           onClick={() => setMenuOpen(false)}
           aria-current={pathname === "/art-portfolio" ? "page" : undefined}
         >
-          Art Portfolio
+          Gallery
         </Link>
         <Link
           href="/#travel"
