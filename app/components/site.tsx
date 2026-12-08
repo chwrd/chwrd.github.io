@@ -2,10 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+type CabinMood = "night" | "rose" | "dawn";
+
+const navigation = [
+  { href: "/#about", label: "CREW", route: "/about" },
+  { href: "/#projects", label: "MANIFEST", route: "/projects" },
+  { href: "/#art-portfolio", label: "GALLERY", route: "/art-portfolio" },
+  { href: "/#travel", label: "ROUTES", route: "/travel" },
+  { href: "/#contact", label: "GATE", route: "/contact" },
+];
+
+function subscribeToMood(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["data-mood"],
+  });
+  return () => observer.disconnect();
+}
+
+function getMoodSnapshot(): CabinMood {
+  const mood = document.body.getAttribute("data-mood");
+  return mood === "rose" || mood === "dawn" ? mood : "night";
+}
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const mood = useSyncExternalStore(subscribeToMood, getMoodSnapshot, () => "night");
   const pathname = usePathname();
 
   useEffect(() => {
@@ -23,15 +48,18 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
+  const changeMood = (nextMood: CabinMood) => {
+    document.body.setAttribute("data-mood", nextMood);
+  };
+
   return (
     <header className={`topbar${menuOpen ? " topbar-open" : ""}`}>
-      <Link
-        className="home-link"
-        href="/#home"
-        onClick={() => setMenuOpen(false)}
-        aria-current={pathname === "/" || pathname === "/home" ? "page" : undefined}
-      >
-        Home
+      <Link className="brand-link" href="/#home" onClick={() => setMenuOpen(false)}>
+        <span className="brand-mark" aria-hidden="true">✦</span>
+        <span className="brand-copy">
+          <strong>HOWARD CHENG</strong>
+          <span>SEA · CH28</span>
+        </span>
       </Link>
       <button
         className="menu-button"
@@ -45,43 +73,36 @@ export function Header() {
         <span />
         <span />
       </button>
-      <nav className="site-menu" id="site-menu" aria-label="Main menu">
-        <Link
-          href="/#about"
-          onClick={() => setMenuOpen(false)}
-          aria-current={pathname === "/about" ? "page" : undefined}
-        >
-          About
-        </Link>
-        <Link
-          href="/#projects"
-          onClick={() => setMenuOpen(false)}
-          aria-current={pathname === "/projects" ? "page" : undefined}
-        >
-          Projects
-        </Link>
-        <Link
-          href="/#art-portfolio"
-          onClick={() => setMenuOpen(false)}
-          aria-current={pathname === "/art-portfolio" ? "page" : undefined}
-        >
-          Art Portfolio
-        </Link>
-        <Link
-          href="/#travel"
-          onClick={() => setMenuOpen(false)}
-          aria-current={pathname === "/travel" ? "page" : undefined}
-        >
-          Travel
-        </Link>
-        <Link
-          href="/#contact"
-          onClick={() => setMenuOpen(false)}
-          aria-current={pathname === "/contact" ? "page" : undefined}
-        >
-          Connect
-        </Link>
+      <nav
+        className="site-menu"
+        id="site-menu"
+        aria-label="Main menu"
+        data-open={menuOpen}
+      >
+        {navigation.map((item) => (
+          <Link
+            href={item.href}
+            key={item.label}
+            onClick={() => setMenuOpen(false)}
+            aria-current={pathname === item.route ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
+      <div className="mood-switch" role="group" aria-label="Cabin mood lighting">
+        {(["night", "rose", "dawn"] as const).map((option) => (
+          <button
+            aria-pressed={mood === option}
+            className={mood === option ? "active" : ""}
+            key={option}
+            onClick={() => changeMood(option)}
+            type="button"
+          >
+            {option}
+          </button>
+        ))}
+      </div>
     </header>
   );
 }
@@ -90,6 +111,9 @@ export function Footer({ standalone = true }: { standalone?: boolean }) {
   return (
     <footer className={`footer bg-white${standalone ? " page-section" : ""}`}>
       {standalone && <Header />}
+      <Link className="footer-brand" href="/#home">
+        HOWARD CHENG · SEA · CH28
+      </Link>
       <div className="mx-auto max-w-7xl px-4 pb-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
         <div className="border-t border-gray-100 pt-8 sm:flex sm:items-center sm:justify-between">
           <ul className="footer-policies flex flex-wrap justify-center gap-4 text-xs lg:justify-end">

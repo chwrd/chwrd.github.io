@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
-import { Eczar, Work_Sans } from "next/font/google";
+import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./starlux.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://chwrd.github.io";
 
-const workSans = Work_Sans({
-  variable: "--font-work-sans",
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const eczar = Eczar({
-  variable: "--font-eczar",
+const jetBrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
@@ -21,6 +29,9 @@ export const metadata: Metadata = {
     "The personal website of Howard Cheng, a software and web developer.",
   icons: {
     icon: "/favicon.ico",
+  },
+  other: {
+    "darkreader-lock": "",
   },
   openGraph: {
     title: "Howard Cheng — Software/Web Developer",
@@ -40,9 +51,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${workSans.variable} ${eczar.variable} h-full antialiased`}
+      className={`${cormorant.variable} ${inter.variable} ${jetBrainsMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body data-mood="night" className="min-h-full flex flex-col">
+        {children}
+      </body>
     </html>
   );
 }

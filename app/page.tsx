@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Header } from "./components/site";
 import HomePage from "./home/page";
 import AboutPage from "./about/page";
 import ProjectsPage from "./projects/page";
@@ -15,8 +16,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main className="single-page">
-      <HomePage showHeader={true} showFooter={false} showBio={false} />
+    <main className="single-page starlux-site">
+      <Header />
+      <HomePage showHeader={false} showFooter={false} showBio={false} />
       <AboutPage showHeader={false} showFooter={false} />
       <ProjectsPage showHeader={false} showFooter={false} />
       <ArtPortfolioPage showHeader={false} showFooter={false} />

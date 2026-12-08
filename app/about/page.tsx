@@ -23,7 +23,7 @@ export default function AboutPage({
         <div className="page-inner about-inner">
           <div className="about-copy">
             <PageHeader
-              eyebrow="👨‍💻 Background &amp; Bio"
+              eyebrow="01 // CREW DOSSIER"
               title="About Howard"
               description="Computer Science student at the University of Washington (Class of 2028), Gilman Scholar, and software developer."
               stats={[

@@ -143,7 +143,7 @@ export default function ArtPortfolioPage({
         {showHeader && <Header />}
         <div className="page-inner work-inner">
           <PageHeader
-            eyebrow="📷 Visual Journey"
+            eyebrow="03 // VISUAL JOURNEY"
             title="My Art Portfolio"
             description="A curated photographic series featuring nature, urban lanscape and portraits."
             stats={[

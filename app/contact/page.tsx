@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Footer, Header, PageHeader } from "../components/site";
+import CopyPortfolioLink from "./copy-portfolio-link";
 
 export const metadata: Metadata = {
   title: "Connect — Howard Cheng",
@@ -22,7 +23,7 @@ export default function ContactPage({
         {showHeader && <Header />}
         <div className="page-inner contact-inner">
           <PageHeader
-            eyebrow="📫 Get In Touch"
+            eyebrow="05 // DEPARTURE GATE"
             title="Let's Connect"
             description="Find me online or reach out directly."
             stats={[
@@ -51,6 +52,7 @@ export default function ContactPage({
               <small>github.com/chwrd</small>
               <strong>↗</strong>
             </a>
+            <CopyPortfolioLink />
           </div>
         </div>
       </section>

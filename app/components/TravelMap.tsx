@@ -1,28 +1,37 @@
 "use client";
 
-import React, { useState, useEffect, useSyncExternalStore } from "react";
 import {
-  ComposableMap,
-  Geographies,
-  Geography,
-  Marker,
-  ZoomableGroup,
-} from "react-simple-maps";
-
-const geoUrl = "/countries-110m.json";
+  geoCircle,
+  geoGraticule,
+  geoInterpolate,
+  geoMercator,
+  geoNaturalEarth1,
+  geoPath,
+  type GeoPermissibleObjects,
+  type GeoProjection,
+} from "d3-geo";
+import { feature, mesh } from "topojson-client";
+import type {
+  GeometryCollection,
+  Objects,
+  Properties,
+  Topology,
+} from "topojson-specification";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface TravelDestination {
   id: string;
   destination: string;
   shortName: string;
+  iata: string;
   period: string;
   startDate?: string;
   category: string;
   categoryGroup: "travel" | "study-abroad" | "home";
   highlights: string;
-  coordinates: [number, number]; // [longitude, latitude]
+  coordinates: [number, number];
   badgeColor: string;
-  priorityTier: 1 | 2; // 1 = Marquee Hub (always viewable), 2 = Regional Destination (viewable at 2x zoom)
+  priorityTier: 1 | 2;
   labelOffset?: { x?: number; y?: number; anchor?: "start" | "middle" | "end" };
   isUpcoming?: boolean;
 }
@@ -32,6 +41,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "tokyo-2027",
     destination: "Tokyo, Japan",
     shortName: "Tokyo",
+    iata: "HND",
     period: "Spring 2027 (Upcoming)",
     startDate: "2027-04",
     category: "University Exchange",
@@ -46,6 +56,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "macau-2026",
     destination: "Macau",
     shortName: "Macau",
+    iata: "MFM",
     period: "June 2026",
     startDate: "2026-06",
     category: "Travel",
@@ -60,6 +71,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "xiamen-2026",
     destination: "Xiamen, China",
     shortName: "Xiamen",
+    iata: "XMN",
     period: "May 2026",
     startDate: "2026-05-25",
     category: "Travel",
@@ -74,11 +86,13 @@ export const travelDestinations: TravelDestination[] = [
     id: "jiangsu-2026",
     destination: "Jiangsu, China",
     shortName: "Jiangsu",
+    iata: "NKG",
     period: "May 2026",
     startDate: "2026-05-15",
     category: "CUHK Study Abroad",
     categoryGroup: "study-abroad",
-    highlights: "EPIN Biotech program. Vists to Nanjing, Suzhou, and Wuxi technology parks and corporate facilities.",
+    highlights:
+      "EPIN Biotech program. Vists to Nanjing, Suzhou, and Wuxi technology parks and corporate facilities.",
     coordinates: [118.7969, 32.0603],
     badgeColor: "#3b82f6",
     priorityTier: 2,
@@ -88,6 +102,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "taiwan-2026",
     destination: "Taiwan",
     shortName: "Taiwan",
+    iata: "TPE",
     period: "April – May 2026",
     startDate: "2026-04",
     category: "Travel",
@@ -102,6 +117,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "kansai-2026",
     destination: "Kansai, Japan",
     shortName: "Kansai",
+    iata: "KIX",
     period: "March 2026",
     startDate: "2026-03",
     category: "Travel",
@@ -116,6 +132,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "beijing-2025",
     destination: "Beijing, China",
     shortName: "Beijing",
+    iata: "PEK",
     period: "Dec 2025 – Jan 2026",
     startDate: "2025-12-25",
     category: "Travel",
@@ -129,11 +146,13 @@ export const travelDestinations: TravelDestination[] = [
     id: "shanghai-2025",
     destination: "Shanghai, China",
     shortName: "Shanghai",
+    iata: "PVG",
     period: "December 2025",
     startDate: "2025-12-15",
     category: "CUHK Study Abroad",
     categoryGroup: "study-abroad",
-    highlights: "Co-op Shanghai program. Site visits to Bilibili, SAIC Volkswagen, Trip.com, and Midea.",
+    highlights:
+      "Co-op Shanghai program. Site visits to Bilibili, SAIC Volkswagen, Trip.com, and Midea.",
     coordinates: [121.4737, 31.2304],
     badgeColor: "#3b82f6",
     priorityTier: 1,
@@ -143,6 +162,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "guilin-2025",
     destination: "Guilin & Yangshuo, China",
     shortName: "Guilin",
+    iata: "KWL",
     period: "December 2025",
     startDate: "2025-12-05",
     category: "Travel",
@@ -156,11 +176,13 @@ export const travelDestinations: TravelDestination[] = [
     id: "chongqing-2025",
     destination: "Chongqing, China",
     shortName: "Chongqing",
+    iata: "CKG",
     period: "September 2025",
     startDate: "2025-09-15",
     category: "Travel",
     categoryGroup: "travel",
-    highlights: "World's largest hotpot restaurant, Hongyadong, Liziba, Raffles City, and Jiefangbei.",
+    highlights:
+      "World's largest hotpot restaurant, Hongyadong, Liziba, Raffles City, and Jiefangbei.",
     coordinates: [106.5516, 29.563],
     badgeColor: "#f59e0b",
     priorityTier: 2,
@@ -170,12 +192,12 @@ export const travelDestinations: TravelDestination[] = [
     id: "hong-kong-2025",
     destination: "Hong Kong",
     shortName: "Hong Kong",
+    iata: "HKG",
     period: "2025 – 2026",
     startDate: "2025-09-01",
     category: "University Exchange",
     categoryGroup: "study-abroad",
-    highlights:
-      "Chinese University of Hong Kong exchange program ",
+    highlights: "Chinese University of Hong Kong exchange program ",
     coordinates: [114.1694, 22.3193],
     badgeColor: "#10b981",
     priorityTier: 1,
@@ -185,11 +207,13 @@ export const travelDestinations: TravelDestination[] = [
     id: "korea-2026",
     destination: "Busan, South Korea",
     shortName: "Busan",
+    iata: "SEL",
     period: "Summer 2025",
     startDate: "2025-06-15",
     category: "UW Study Abroad",
     categoryGroup: "study-abroad",
-    highlights: "UW Smart Cities academic program. Visited Seoul, Sejong, and Busan.",
+    highlights:
+      "UW Smart Cities academic program. Visited Seoul, Sejong, and Busan.",
     coordinates: [126.978, 37.5665],
     badgeColor: "#3b82f6",
     priorityTier: 1,
@@ -198,6 +222,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "kyoto-hs",
     destination: "Kyoto, Japan",
     shortName: "Kyoto",
+    iata: "ITM",
     period: "Summer 2023",
     startDate: "2023-06-01",
     category: "High School Study Abroad",
@@ -212,6 +237,7 @@ export const travelDestinations: TravelDestination[] = [
     id: "seattle-home",
     destination: "Seattle, WA, USA",
     shortName: "Seattle",
+    iata: "SEA",
     period: "Home",
     startDate: "2020-01-01",
     category: "University Base",
@@ -223,476 +249,320 @@ export const travelDestinations: TravelDestination[] = [
   },
 ];
 
-// World cycle width in Mercator SVG coordinates at baseline scale 260 (2 * PI * 260)
-const WORLD_WIDTH = 2 * Math.PI * 260;
+type MapView = "eastasia" | "transpac" | "home";
 
 interface TravelMapProps {
   selectedId?: string | null;
   onSelectDestination?: (dest: TravelDestination | null) => void;
+  onMapViewChange?: (view: MapView) => void;
+}
+
+interface WorldObjects extends Objects<Properties> {
+  land: GeometryCollection<Properties>;
+  countries: GeometryCollection<Properties>;
+}
+
+type WorldTopology = Topology<WorldObjects>;
+
+const HOME_BASE = travelDestinations.find((destination) => destination.id === "seattle-home")!;
+const DESTINATIONS = travelDestinations.filter(
+  (destination) => destination.categoryGroup !== "home"
+);
+
+const FALLBACK_LAND_GEO: GeoPermissibleObjects = {
+  type: "FeatureCollection",
+  features: [
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[28,70],[65,73],[105,74],[145,70],[170,66],[162,56],[142,54],[136,44],[129,40],[126,35],[124,39],[119,39],[122,36],[120,31],[121,28],[117,24],[113,22],[108,21],[109,13],[104,10],[101,13],[100,6],[104,1],[98,8],[92,22],[80,8],[72,21],[66,25],[56,26],[48,30],[36,36],[26,40],[18,44],[10,44],[2,43],[-9,37],[-9,43],[2,51],[10,55],[18,60],[28,70]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[130,31],[132,33],[136,34],[140,35],[141,39],[140,41],[138,38],[135,36],[131,34],[130,31]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[140,42],[145,43],[144,45],[141,45],[140,42]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[120.2,22],[121.6,25.2],[121.9,24.8],[120.8,21.9],[120.2,22]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[120,18],[122.5,18],[124,12],[126,7],[122,6],[120,14],[120,18]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-166,65],[-150,70],[-125,70],[-95,68],[-78,62],[-60,52],[-66,44],[-75,35],[-81,25],[-83,30],[-97,26],[-96,19],[-87,21],[-84,10],[-79,9],[-92,15],[-105,20],[-112,30],[-117,33],[-124,40],[-124,48],[-130,54],[-140,60],[-155,58],[-166,65]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-78,9],[-62,10],[-50,0],[-35,-6],[-38,-14],[-42,-23],[-53,-34],[-65,-42],[-68,-55],[-74,-52],[-72,-35],[-71,-18],[-81,-5],[-78,9]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-17,15],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,11],[41,-2],[35,-24],[20,-35],[15,-26],[12,-6],[5,5],[-8,5],[-17,15]]] } },
+    { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-45,60],[-20,70],[-25,82],[-55,82],[-65,75],[-45,60]]] } },
+  ],
+};
+
+function getProjection(view: MapView): GeoProjection {
+  if (view === "home") {
+    return geoMercator().center([-122.33, 47.61]).scale(430).translate([480, 300]);
+  }
+  if (view === "transpac") {
+    return geoNaturalEarth1().rotate([-165, 0]).scale(178).translate([480, 300]);
+  }
+  return geoMercator().center([123, 31]).scale(440).translate([480, 300]);
+}
+
+function getCoordinates(destination: TravelDestination) {
+  const [longitude, latitude] = destination.coordinates;
+  const latDirection = latitude < 0 ? "S" : "N";
+  const lonDirection = longitude < 0 ? "W" : "E";
+  return `${Math.abs(latitude).toFixed(2)}°${latDirection}, ${Math.abs(longitude).toFixed(2)}°${lonDirection}`;
 }
 
 export default function TravelMap({
   selectedId,
   onSelectDestination,
+  onMapViewChange,
 }: TravelMapProps) {
-  const mounted = useSyncExternalStore(
-    () => () => { },
-    () => true,
-    () => false
-  );
-  const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({
-    coordinates: [-170, 36],
-    zoom: 1.0,
-  });
-  const [hoveredDest, setHoveredDest] = useState<TravelDestination | null>(
-    () => travelDestinations.find((d) => d.id === (selectedId || "seattle-home")) || null
-  );
-  const [prevSelectedId, setPrevSelectedId] = useState<string | null | undefined>(selectedId);
-  // Track horizontal world cycle offset for continuous infinite left/right scrolling
-  const [worldCycle, setWorldCycle] = useState(0);
-  // Viewport scale compensation: SVG viewBox (800px) shrinks on mobile (360px-430px),
-  // so we dynamically scale up SVG elements on mobile to keep physical sizes clear and legible.
-  const [deviceScale, setDeviceScale] = useState(1);
+  const [mapView, setMapView] = useState<MapView>("eastasia");
+  const [zoom, setZoom] = useState(1);
+  const [worldGeo, setWorldGeo] = useState<{
+    land: GeoPermissibleObjects;
+    borders: GeoPermissibleObjects | null;
+  }>({ land: FALLBACK_LAND_GEO, borders: null });
+  const routePaths = useRef(new Map<string, SVGPathElement>());
+  const activePlaneRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
-    const updateScale = () => {
-      const w = window.innerWidth;
-      if (w < 480) {
-        // Small mobile screens (320px - 480px)
-        setDeviceScale(2.1);
-      } else if (w < 768) {
-        // Large phones / small tablets (480px - 768px)
-        setDeviceScale(1.65);
-      } else if (w < 1024) {
-        // Tablets (768px - 1024px)
-        setDeviceScale(1.2);
-      } else {
-        // Desktop
-        setDeviceScale(1.0);
+    let active = true;
+
+    const loadLocalWorldData = async () => {
+      try {
+        const response = await fetch("/countries-110m.json");
+        if (!response.ok) {
+          throw new Error(`Map data request failed with status ${response.status}`);
+        }
+
+        const topology = (await response.json()) as WorldTopology;
+        const land = topology.objects.land;
+        const countries = topology.objects.countries;
+        if (!land || !countries) {
+          throw new Error("The local world topology is missing land or country data");
+        }
+
+        if (active) {
+          setWorldGeo({
+            land: feature(topology, land),
+            borders: mesh(topology, countries as GeometryCollection, (a, b) => a !== b),
+          });
+        }
+      } catch (error) {
+        console.error("Unable to load local world map data; using the inline map fallback.", error);
       }
     };
-    updateScale();
-    window.addEventListener("resize", updateScale);
-    return () => window.removeEventListener("resize", updateScale);
+
+    void loadLocalWorldData();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const updateCycleFromTransform = (x?: number, currentZoom?: number) => {
-    if (typeof x !== "number") return;
-    const k = currentZoom || position.zoom || 1;
-    // Map viewBox center is at X = 400
-    const px = (400 - x) / k;
-    const cycle = Math.round((px - 400) / WORLD_WIDTH);
-    setWorldCycle((prev) => (prev !== cycle ? cycle : prev));
-  };
+  const projection = useMemo(() => getProjection(mapView), [mapView]);
+  const pathGenerator = useMemo(() => geoPath().projection(projection), [projection]);
+  const graticule = useMemo(
+    () => geoGraticule().step(mapView === "transpac" ? [20, 20] : [10, 10])(),
+    [mapView]
+  );
+  const radarRings = useMemo(
+    () => [geoCircle().center(HOME_BASE.coordinates).radius(9)(),
+      geoCircle().center(HOME_BASE.coordinates).radius(18)(),
+      geoCircle().center(HOME_BASE.coordinates).radius(28)()],
+    []
+  );
 
-  // Center on selected destination when it changes externally
-  if (selectedId !== prevSelectedId) {
-    setPrevSelectedId(selectedId);
-    if (selectedId) {
-      const dest = travelDestinations.find((d) => d.id === selectedId);
-      if (dest) {
-        setPosition((prev) => ({
-          coordinates: dest.coordinates,
-          zoom: Math.max(prev.zoom, 2.5),
-        }));
-        setWorldCycle(0);
-        setHoveredDest(dest);
-      }
-    }
-  }
+  useEffect(() => {
+    if (!selectedId || selectedId === HOME_BASE.id) return;
+    const path = routePaths.current.get(selectedId);
+    const plane = activePlaneRef.current;
+    if (!path || !plane) return;
 
-  const activeDest = hoveredDest || travelDestinations.find((d) => d.id === selectedId);
-  const zoom = position.zoom;
+    const totalLength = path.getTotalLength();
+    if (!totalLength) return;
 
-  const setViewEastAsia = () => {
-    setPosition({ coordinates: [124, 30], zoom: 2.0 });
-    setWorldCycle(0);
-  };
-
-  const setViewWorld = () => {
-    setPosition({ coordinates: [-170, 36], zoom: 1.0 });
-    setWorldCycle(0);
-  };
-
-  const setViewHome = () => {
-    const homeDest = travelDestinations.find((d) => d.id === "seattle-home") || null;
-    setPosition({ coordinates: [-122.3321, 47.6062], zoom: 2.0 });
-    setWorldCycle(0);
-    setHoveredDest(homeDest);
-    onSelectDestination?.(homeDest);
-  };
-
-  const MAX_ZOOM = 7.0;
-  const MIN_ZOOM = 0.5;
-  const ZOOM_STEP = 0.5;
-
-  const zoomIn = () => {
-    setPosition((pos) => {
-      // Step up by 0.5 increment, snapping cleanly to multiples of 0.5
-      const nextZoom = Math.min(
-        (Math.floor(pos.zoom * 2 + 0.01) + 1) / 2,
-        MAX_ZOOM
+    let animationFrame = 0;
+    let startTime: number | null = null;
+    const duration = 9000;
+    const animate = (time: number) => {
+      if (startTime === null) startTime = time;
+      const progress = ((time - startTime) % duration) / duration;
+      const position = path.getPointAtLength(progress * totalLength);
+      const next = path.getPointAtLength(Math.min(totalLength, progress * totalLength + 1));
+      const angle = (Math.atan2(next.y - position.y, next.x - position.x) * 180) / Math.PI;
+      plane.setAttribute(
+        "transform",
+        `translate(${position.x} ${position.y}) rotate(${angle}) scale(0.75)`
       );
-      return { ...pos, zoom: nextZoom };
-    });
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+
+    animationFrame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [mapView, selectedId, worldGeo]);
+
+  const changeMapView = (view: MapView) => {
+    setMapView(view);
+    setZoom(1);
+    onMapViewChange?.(view);
   };
 
-  const zoomOut = () => {
-    setPosition((pos) => {
-      // Step down by 0.5 increment, snapping cleanly to multiples of 0.5
-      const nextZoom = Math.max(
-        (Math.ceil(pos.zoom * 2 - 0.01) - 1) / 2,
-        MIN_ZOOM
-      );
-      return { ...pos, zoom: nextZoom };
-    });
-  };
-
-  // Gesture filter for natural pinch-to-zoom:
-  // - Trackpad pinch gesture (emits wheel with ctrlKey=true in all modern browsers) -> zooms map
-  // - Touchscreen pinch gesture (touchstart/touchmove with 2 fingers) -> zooms map
-  // - Normal two-finger scroll / mousewheel (ctrlKey=false) -> passes through to scroll the page naturally
-  // - Left click/tap -> pans the map
-  // - Double click -> zooms in
-  const filterZoomEvent = (event: Event) => {
-    // Touch gestures on mobile / tablet
-    if (event.type.startsWith("touch")) {
-      return true;
-    }
-
-    // Left click drag to pan
-    if (event.type === "mousedown") {
-      return (event as MouseEvent).button === 0;
-    }
-
-    // Trackpad pinch gesture (synthesized as wheel with ctrlKey=true) or Ctrl + mousewheel
-    if (event.type === "wheel") {
-      return (event as WheelEvent).ctrlKey;
-    }
-
-    // Double-click to zoom in
-    if (event.type === "dblclick") {
-      return true;
-    }
-
-    return false;
-  };
-
-  // City visibility Level of Detail (LOD):
-  // Tier 1 (Hong Kong, Shanghai, Tokyo, Seoul, Seattle): Always viewable (at baseline 1.0x, global 0.5x, etc.)
-  // Tier 2 (All rest of cities): Viewable at 2x zoom (zoom >= 1.95) or when selected / hovered
-  const isCityVisible = (dest: TravelDestination, isSelected: boolean, isHovered: boolean) => {
-    if (isSelected || isHovered) return true;
-    if (dest.priorityTier === 1) return true;
-    return zoom >= 1.95;
-  };
-
-  // Determine whether a destination's name label should be visible based on zoom LOD
-  const isLabelVisible = (dest: TravelDestination, isSelected: boolean, isHovered: boolean) => {
-    // Selected or hovered cities always show their label
-    if (isSelected || isHovered) return true;
-
-    // Tier 1 labels always visible; Tier 2 labels visible at 2x zoom and above
-    if (dest.priorityTier === 1) return true;
-    return zoom >= 1.95;
-  };
+  const activeDestination =
+    travelDestinations.find((destination) => destination.id === selectedId) ??
+    DESTINATIONS[0];
 
   return (
-    <div className="travel-map-container">
-      {/* Controls Bar */}
-      <div className="travel-map-toolbar">
-        <div className="travel-map-presets">
-          <button
-            type="button"
-            className="travel-map-btn"
-            onClick={setViewEastAsia}
-            title="Focus on East Asia travel cluster"
-          >
-            🌏 East Asia
-          </button>
-          <button
-            type="button"
-            className="travel-map-btn"
-            onClick={setViewWorld}
-            title="View entire global map"
-          >
-            🗺️ Global View
-          </button>
-          <button
-            type="button"
-            className="travel-map-btn"
-            onClick={setViewHome}
-            title="Focus on Seattle / UW Home Base"
-          >
-            📍 Home Base
-          </button>
+    <section className="travel-map-shell starlux-card" aria-label="Interactive flight map">
+      <div className="map-toolbar">
+        <div className="map-sector-switcher" role="group" aria-label="Map sector">
+          {([
+            ["eastasia", "East Asia"],
+            ["transpac", "Trans-Pacific"],
+            ["home", "Home Base"],
+          ] as const).map(([view, label]) => (
+            <button
+              aria-pressed={mapView === view}
+              className={mapView === view ? "active" : ""}
+              key={view}
+              onClick={() => changeMapView(view)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
         </div>
-
-        <div className="travel-map-zoom-controls">
-          <span className="travel-map-zoom-level" title="Current zoom level">
-            {zoom.toFixed(1)}×
-          </span>
+        <div className="map-zoom-controls" aria-label="Map zoom controls">
           <button
-            type="button"
-            className="travel-map-icon-btn"
-            onClick={zoomOut}
             aria-label="Zoom out"
+            disabled={zoom <= 0.8}
+            onClick={() => setZoom((value) => Math.max(0.8, +(value - 0.2).toFixed(1)))}
+            type="button"
           >
             −
           </button>
+          <span>{zoom.toFixed(1)}×</span>
           <button
-            type="button"
-            className="travel-map-icon-btn"
-            onClick={zoomIn}
             aria-label="Zoom in"
+            disabled={zoom >= 2}
+            onClick={() => setZoom((value) => Math.min(2, +(value + 0.2).toFixed(1)))}
+            type="button"
           >
             +
           </button>
         </div>
       </div>
 
-      {/* SVG Vector Map */}
-      <div className="travel-map-canvas">
-        {!mounted ? (
-          <div className="travel-map-skeleton">
-            <div className="travel-map-spinner" />
-            <p>Loading interactive vector map...</p>
-          </div>
-        ) : (
-          <ComposableMap
-            projection="geoMercator"
-            projectionConfig={{ scale: 260 }}
-            className="travel-composable-map"
-          >
-            <ZoomableGroup
-              center={position.coordinates}
-              zoom={position.zoom}
-              filterZoomEvent={filterZoomEvent}
-              translateExtent={[
-                [-Infinity, -550],
-                [Infinity, 1150],
-              ]}
-              onMove={(pos) => {
-                if (typeof pos.x === "number") {
-                  updateCycleFromTransform(pos.x, pos.zoom);
-                }
-                const z = pos.zoom;
-                if (typeof z === "number" && Math.abs(z - position.zoom) > 0.05) {
-                  setPosition((prev) => ({
-                    ...prev,
-                    zoom: z,
-                  }));
-                }
-              }}
-              onMoveEnd={(pos) => {
-                if (typeof pos.x === "number") {
-                  updateCycleFromTransform(pos.x, pos.zoom);
-                }
-                if (pos.coordinates) {
-                  setPosition((prev) => ({
-                    coordinates: pos.coordinates as [number, number],
-                    zoom: pos.zoom ?? prev.zoom,
-                  }));
-                }
-              }}
-              maxZoom={MAX_ZOOM}
-              minZoom={MIN_ZOOM}
-            >
-              <Geographies geography={geoUrl}>
-                {({ geographies }) =>
-                  [worldCycle - 2, worldCycle - 1, worldCycle, worldCycle + 1, worldCycle + 2].map((copy) => (
-                    <g key={`geo-world-${copy}`} transform={`translate(${copy * WORLD_WIDTH}, 0)`}>
-                      {geographies.map((geo) => (
-                        <Geography
-                          key={`${copy}-${geo.rsmKey}`}
-                          geography={geo}
-                          className="travel-geography"
-                        />
-                      ))}
-                    </g>
-                  ))
-                }
-              </Geographies>
-
-              {[worldCycle - 2, worldCycle - 1, worldCycle, worldCycle + 1, worldCycle + 2].map((copy) => (
-                <g key={`markers-world-${copy}`} transform={`translate(${copy * WORLD_WIDTH}, 0)`}>
-                  {travelDestinations.map((dest) => {
-                    const isSelected = selectedId === dest.id;
-                    const isHovered = hoveredDest?.id === dest.id;
-                    if (!isCityVisible(dest, isSelected, isHovered)) return null;
-                    const showLabel = isLabelVisible(dest, isSelected, isHovered);
-
-                    // --- Adaptive Zoom & Device Scaling Calculations ---
-                    // Ratio representing zoom progression from baseline (1.0x) to max (7.0x)
-                    const zoomProgress = Math.min(Math.max((zoom - 1) / (MAX_ZOOM - 1), 0), 1);
-
-                    // Screen radius compensated by deviceScale for mobile viewBox scaling:
-                    // On desktop: ~3.6px -> ~7.2px
-                    // On mobile: scales up in SVG coordinates so rendered size on phone matches desktop!
-                    const baseScreenR =
-                      (isSelected
-                        ? 5.2
-                        : isHovered
-                        ? 4.5
-                        : dest.isUpcoming || dest.categoryGroup === "home"
-                        ? 4.2
-                        : 3.6) * deviceScale;
-                    const circleGrowthFactor = 1 + zoomProgress * 0.9;
-                    const screenR = baseScreenR * circleGrowthFactor;
-
-                    // In SVG coordinates inside <ZoomableGroup scale(zoom)>, divide by zoom
-                    const svgR = screenR / zoom;
-                    const svgGlowR = (screenR * 1.35) / zoom;
-                    const svgPingR = (screenR * 1.7) / zoom;
-                    // Crisp stroke on screen at any zoom level
-                    const svgStroke = ((0.9 + zoomProgress * 0.4) * deviceScale) / zoom;
-
-                    // Font sizing: compensated by deviceScale so city names are prominent, clear, and readable on mobile
-                    const baseFontSize = (isSelected ? 13.5 : isHovered ? 12.8 : 12.0) * deviceScale;
-                    const fontGrowth = zoomProgress * 5.0 * deviceScale;
-                    const screenFontSize = baseFontSize + fontGrowth;
-                    const svgFontSize = screenFontSize / zoom;
-
-                    // Crisp dark outline halo behind glyphs (paintOrder: stroke fill)
-                    const svgTextStroke = ((2.2 + zoomProgress * 0.8) * deviceScale) / zoom;
-
-                    // Label offsets: dynamically scaled with circle size, text size & deviceScale
-                    const defaultYOffset = -((screenR + (4 + zoomProgress * 2) * deviceScale) / zoom);
-                    const offsetScale = (1 + zoomProgress * 0.45) * deviceScale;
-                    const customOffsetX = dest.labelOffset?.x ? (dest.labelOffset.x * offsetScale) / zoom : 0;
-                    const customOffsetY = dest.labelOffset?.y ? (dest.labelOffset.y * offsetScale) / zoom : defaultYOffset;
-                    const textAnchor = dest.labelOffset?.anchor || "middle";
-
-                    return (
-                      <Marker
-                        key={`${copy}-${dest.id}`}
-                        coordinates={dest.coordinates}
-                        onClick={() => {
-                          onSelectDestination?.(dest);
-                          setHoveredDest(dest);
-                        }}
-                        onMouseEnter={() => setHoveredDest(dest)}
-                        style={{ cursor: "pointer" }}
-                      >
-                        {/* Pulsing ring for upcoming, home base, or selected pin */}
-                        {(dest.isUpcoming || dest.categoryGroup === "home" || isSelected) && (
-                          <circle
-                            r={svgPingR}
-                            fill="none"
-                            stroke={dest.badgeColor}
-                            strokeWidth={svgStroke}
-                            opacity={0.7}
-                            className="animate-ping"
-                          />
-                        )}
-
-                        {/* Outer glow ring */}
-                        <circle
-                          r={svgGlowR}
-                          fill={dest.badgeColor}
-                          fillOpacity={isSelected ? 0.45 : isHovered ? 0.35 : 0.22}
-                        />
-
-                        {/* Main pin core */}
-                        <circle
-                          r={svgR}
-                          fill={dest.badgeColor}
-                          stroke="#ffffff"
-                          strokeWidth={svgStroke}
-                        />
-
-                        {/* Adaptive Pin Label */}
-                        {showLabel && (
-                          <text
-                            x={customOffsetX}
-                            y={customOffsetY}
-                            textAnchor={textAnchor}
-                            style={{
-                              fontFamily: "var(--font-work-sans), sans-serif",
-                              fontSize: `${svgFontSize}px`,
-                              fontWeight: isSelected ? 700 : isHovered ? 600 : 600,
-                              fill: isSelected ? "#ffffff" : isHovered ? "#93c5fd" : "#f9fafb",
-                              paintOrder: "stroke fill",
-                              stroke: "#0a0d14",
-                              strokeWidth: `${svgTextStroke}px`,
-                              strokeLinecap: "round",
-                              strokeLinejoin: "round",
-                              pointerEvents: "none",
-                            }}
-                          >
-                            {dest.shortName}
-                          </text>
-                        )}
-                      </Marker>
-                    );
-                  })}
+      <div className="map-stage">
+        <svg
+          aria-label="World map with Seattle flight routes"
+          className="route-map"
+          role="img"
+          viewBox="0 0 960 600"
+        >
+          <defs>
+            <linearGradient id="activeArcGrad" x1="0%" x2="100%" y1="0%" y2="0%">
+              <stop offset="0%" stopColor="#d89b8b" />
+              <stop offset="50%" stopColor="var(--accent-bright)" />
+              <stop offset="100%" stopColor="#f4efe6" />
+            </linearGradient>
+            <filter id="routeGlow" height="160%" width="160%" x="-30%" y="-30%">
+              <feGaussianBlur result="blur" stdDeviation="2.8" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <g transform={`translate(480 300) scale(${zoom}) translate(-480 -300)`}>
+            <path className="map-graticule" d={pathGenerator(graticule) ?? undefined} />
+            <path className="map-land" d={pathGenerator(worldGeo.land) ?? undefined} />
+            {worldGeo.borders && (
+              <path className="map-country-borders" d={pathGenerator(worldGeo.borders) ?? undefined} />
+            )}
+            {radarRings.map((ring, index) => {
+              const center = projection(HOME_BASE.coordinates);
+              if (!center || center[0] < -100 || center[0] > 1060) return null;
+              return (
+                <path className="map-radar-ring" d={pathGenerator(ring) ?? undefined} key={index} />
+              );
+            })}
+            {DESTINATIONS.map((destination) => {
+              const destinationPoint = destination.coordinates;
+              const interpolate = geoInterpolate(HOME_BASE.coordinates, destinationPoint);
+              const coordinates = Array.from({ length: 73 }, (_, index) =>
+                interpolate(index / 72)
+              );
+              const route = {
+                type: "LineString" as const,
+                coordinates,
+              };
+              const active = destination.id === activeDestination?.id;
+              return (
+                <path
+                  className={`map-route${active ? " active" : ""}`}
+                  d={pathGenerator(route) ?? undefined}
+                  id={`route-${destination.id}`}
+                  key={destination.id}
+                  ref={(element) => {
+                    if (element) routePaths.current.set(destination.id, element);
+                    else routePaths.current.delete(destination.id);
+                  }}
+                />
+              );
+            })}
+            {DESTINATIONS.map((destination) => {
+              const position = projection(destination.coordinates);
+              if (!position || position[0] < -15 || position[0] > 975 || position[1] < -15 || position[1] > 615) {
+                return null;
+              }
+              const active = destination.id === activeDestination?.id;
+              const labelX = destination.labelOffset?.x ?? 9;
+              const labelY = destination.labelOffset?.y ?? 4;
+              const labelAnchor = destination.labelOffset?.anchor ?? "start";
+              return (
+                <g
+                  aria-label={`Select ${destination.destination}, flight CH ${String(800 + DESTINATIONS.indexOf(destination)).padStart(3, "0")}`}
+                  className={`map-pin${active ? " active" : ""}`}
+                  key={destination.id}
+                  onClick={() => onSelectDestination?.(destination)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSelectDestination?.(destination);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  transform={`translate(${position[0]} ${position[1]})`}
+                >
+                  {active && <circle className="map-beacon-ring" r="13" />}
+                  <circle className="map-pin-dot" r={active ? 5 : 3.5} />
+                  <text textAnchor={labelAnchor} x={labelX} y={labelY}>
+                    {destination.iata}
+                  </text>
                 </g>
-              ))}
-            </ZoomableGroup>
-          </ComposableMap>
-        )}
-      </div>
-
-      {/* Interactive Tooltip Card for Active Destination */}
-      {activeDest && (
-        <div className="travel-map-tooltip">
-          <div className="travel-map-tooltip-header">
-            <span
-              className="travel-map-dot"
-              style={{ backgroundColor: activeDest.badgeColor }}
-            />
-            <strong className="travel-map-tooltip-title">
-              {activeDest.destination}
-            </strong>
-            <span
-              className="travel-map-badge"
-              style={{
-                borderColor: `${activeDest.badgeColor}55`,
-                color: activeDest.badgeColor,
+              );
+            })}
+            <g
+              aria-label="Seattle home base"
+              className={`map-pin map-home${selectedId === HOME_BASE.id ? " active" : ""}`}
+              onClick={() => onSelectDestination?.(HOME_BASE)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelectDestination?.(HOME_BASE);
+                }
               }}
+              role="button"
+              tabIndex={0}
+              transform={`translate(${projection(HOME_BASE.coordinates)?.join(" ") ?? "0 0"})`}
             >
-              {activeDest.category}
-            </span>
-            <button
-              type="button"
-              className="travel-map-tooltip-close"
-              onClick={() => {
-                setHoveredDest(null);
-                onSelectDestination?.(null);
-              }}
-              aria-label="Close destination details"
-            >
-              ✕
-            </button>
-          </div>
-          <div className="travel-map-tooltip-body">
-            <span className="travel-map-tooltip-period">
-              📅 {activeDest.period}
-            </span>
-            <p className="travel-map-tooltip-desc">{activeDest.highlights}</p>
-          </div>
+              <circle className="map-beacon-ring" r="14" />
+              <circle className="map-pin-dot" r="5" />
+              <text x="9" y="4">SEA</text>
+            </g>
+            {activeDestination && activeDestination.id !== HOME_BASE.id && (
+              <g className="map-plane" ref={activePlaneRef} filter="url(#routeGlow)">
+                <path d="M12 0 2-2-4-10h-3l5 8.2-7 .3-3-3h-2l2 4.5-2 4.5h2l3-3 7 .3-5 8.2h3l6-8 10-2z" />
+              </g>
+            )}
+          </g>
+        </svg>
+        <div className="map-legend">
+          <span><i className="legend-home" /> SEA hub</span>
+          <span><i className="legend-destination" /> Destination</span>
+          <span><i className="legend-route" /> Active route</span>
         </div>
-      )}
-
-      {/* Map Legend */}
-      <div className="travel-map-legend">
-        <span className="travel-legend-item">
-          <span className="travel-legend-dot" style={{ background: "#f59e0b" }} />
-          Travel
-        </span>
-        <span className="travel-legend-item">
-          <span className="travel-legend-dot" style={{ background: "#10b981" }} />
-          University Exchange
-        </span>
-        <span className="travel-legend-item">
-          <span className="travel-legend-dot" style={{ background: "#3b82f6" }} />
-          Study Abroad
-        </span>
-        <span className="travel-legend-item">
-          <span className="travel-legend-dot" style={{ background: "#ef4444" }} />
-          Home Base
-        </span>
       </div>
-    </div>
+    </section>
   );
 }
+
+export { getCoordinates };

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 
 const projects = [
   {
+    callsign: "CH-01",
     title: "HowCard",
     description:
       "Offline-first credit card benefits tracker, transfer partner bonus optimizer, and policy change directory.",
@@ -19,6 +20,7 @@ const projects = [
     githubUrl: "https://github.com/chwrd/card_tracker",
   },
   {
+    callsign: "CH-02",
     title: "VendorLink",
     description:
       "A platform connecting vendors and customers through a streamlined marketplace experience.",
@@ -28,6 +30,7 @@ const projects = [
     githubUrl: "https://github.com/chwrd/LaunchPad-VendorLink",
   },
   {
+    callsign: "CH-03",
     title: "SoloGo",
     description:
       "AI-powered travel assistant that empowers solo adventurers to explore the world",
@@ -53,7 +56,7 @@ export default function ProjectsPage({
         {showHeader && <Header />}
         <div className="page-inner work-inner">
           <PageHeader
-            eyebrow="💻 Portfolio &amp; Works"
+            eyebrow="02 // FLIGHT MANIFEST"
             title="Featured Projects"
             description="Full-stack web applications, production systems designed to streamline user experiences and solve practical challenges."
             stats={[
@@ -66,8 +69,26 @@ export default function ProjectsPage({
 
           <div className="project-list">
             {projects.map((project) => (
-              <div className="project-card" key={project.title}>
+              <article className="project-card starlux-card" key={project.title}>
+                <a
+                  className="project-image"
+                  href={project.url}
+                  rel="noreferrer"
+                  target="_blank"
+                  aria-label={`${project.title} live interface`}
+                >
+                  <Image
+                    src={project.image}
+                    alt={project.imageAlt}
+                    fill
+                    sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                  />
+                  <span className="project-preview-code">{project.callsign}</span>
+                </a>
                 <div className="project-copy">
+                  <span className="project-callsign">
+                    {project.callsign} {"//"} PROJECT
+                  </span>
                   <h3>
                     <a
                       href={project.url}
@@ -112,16 +133,7 @@ export default function ProjectsPage({
                     </a>
                   </div>
                 </div>
-                <a
-                  className="project-image block transition hover:opacity-95"
-                  href={project.url}
-                  rel="noreferrer"
-                  target="_blank"
-                  aria-label={`${project.title} live interface`}
-                >
-                  <Image src={project.image} alt={project.imageAlt} fill sizes="342px" />
-                </a>
-              </div>
+              </article>
             ))}
           </div>
         </div>
