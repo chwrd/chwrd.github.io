@@ -939,6 +939,21 @@ body[data-mood="dawn"] .topbar {
   color: var(--text-primary);
 }
 
+.about-link {
+  color: var(--accent);
+  display: inline-block;
+  margin-top: 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+  transition: color 180ms ease, text-decoration-color 180ms ease;
+}
+
+.about-link:hover {
+  color: var(--accent-bright);
+  text-decoration-color: var(--accent-bright);
+}
+
 .honors-list {
   display: grid;
   gap: 12px;

@@ -71,11 +71,29 @@ export default function AboutPage({
                   <strong>Chinese University of Hong Kong Exchange</strong>
                   <br />
                   Hong Kong · 2025 – 2026
+                  <br />
+                  <a
+                    className="about-link"
+                    href="https://coop.cuhk.edu.hk/co-opcuhk-field-trip-to-shanghai/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Co-op@CUHK Field Trip to Shanghai ↗
+                  </a>
                 </p>
                 <p>
                   <strong>Smart Cities South Korea</strong>
                   <br />
                   Seoul, Busan · Summer 2025
+                  <br />
+                  <a
+                    className="about-link"
+                    href="https://faculty.washington.edu/gunwhaoh/storymap_gallery.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    UW Smart Cities StoryMap Gallery ↗
+                  </a>
                 </p>
                 <p>
                   <strong>CIEE Japanese Language and Culture Kyoto</strong>
